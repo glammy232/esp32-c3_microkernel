@@ -21,30 +21,38 @@ jobs:
 
       - name: "Check 1: cppcheck static analysis"
         run: |
-          echo "=== Running cppcheck on all C files ==="
+          echo "=== Running cppcheck on all C files under src/ ==="
+          mapfile -t C_FILES < <(find src -name '*.c' | sort)
+          echo "Files to check:"
+          printf '  %s\n' "${C_FILES[@]}"
           cppcheck --enable=warning,performance,portability \
                    --error-exitcode=1 \
                    --suppress=missingIncludeSystem \
                    --suppress=missingInclude \
                    --inline-suppr \
-                   *.c
+                   -Isrc \
+                   "${C_FILES[@]}"
 
       - name: "Check 2: RISC-V cross-compile syntax check"
         run: |
           echo "=== Checking C files compile for RV32 ==="
-          for f in *.c; do
+          mapfile -t C_FILES < <(find src -name '*.c' | sort)
+          for f in "${C_FILES[@]}"; do
             echo "--- $f ---"
             riscv64-unknown-elf-gcc -march=rv32imc_zicsr_zifencei -mabi=ilp32 \
-              -ffreestanding -fsyntax-only -I. "$f" || exit 1
+              -ffreestanding -fsyntax-only -Isrc "$f" || exit 1
           done
 
       - name: "Check 3: linker.ld structure"
         run: |
           echo "=== Validating linker script ==="
           python3 - <<'PY'
-          import sys
-          with open('linker.ld') as f:
-              s = f.read()
+          import sys, pathlib
+          p = pathlib.Path('src/kernel/linker.ld')
+          if not p.exists():
+              print('FAIL: src/kernel/linker.ld not found')
+              sys.exit(1)
+          s = p.read_text()
           checks = [
               ('ENTRY(_start)', 'ENTRY(_start)' in s),
               ('__bss_start defined', '__bss_start' in s),
@@ -63,7 +71,7 @@ jobs:
       - name: "Check 4: TODO/FIXME scan"
         run: |
           echo "=== Scanning for TODO/FIXME ==="
-          if grep -rn "TODO\|FIXME" *.c *.S *.h 2>/dev/null; then
+          if grep -rn "TODO\|FIXME" --include='*.c' --include='*.S' --include='*.h' src/ 2>/dev/null; then
             echo "::warning::Found TODO/FIXME markers"
           else
             echo "No TODO/FIXME markers found"
