@@ -7,12 +7,15 @@ BUILD_DIR := build
 TARGET    := $(BUILD_DIR)/rtos
 
 ARCH_FLAGS := -march=rv32imc_zicsr_zifencei -mabi=ilp32
-CFLAGS     := $(ARCH_FLAGS) -O2 -Wall -Wextra -nostdlib -ffreestanding -Iinclude
-ASFLAGS    := $(ARCH_FLAGS) -Iinclude
+CFLAGS     := $(ARCH_FLAGS) -O2 -Wall -Wextra -Wno-unused-parameter \
+              -nostdlib -ffreestanding \
+              -Iinclude -Iinclude/kernel -Iinclude/user
+ASFLAGS    := $(ARCH_FLAGS) -Iinclude -Iinclude/kernel -Iinclude/user
 LDFLAGS    := -T src/kernel/linker.ld -nostdlib -Wl,-Map=$(BUILD_DIR)/rtos.map
 
 C_SRCS := src/boot.c \
           src/kernel/scheduler.c src/kernel/syscall.c \
+          src/kernel/syscalls_impl.c \
           src/kernel/timer.c src/kernel/trap.c \
           src/user/blink.c src/user/say.c src/user/uart.c
 

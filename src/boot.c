@@ -4,12 +4,12 @@
 #include "kernel/scheduler.h"
 #include "kernel/proc.h"
 
-/* FIX: драйверы нужно явно инициализировать */
-#include "user/uart.h"
-#include "user/blink.h"
+/* Заголовки uart.h/blink.h могут не объявлять эти функции — форвардим */
+void init_uart(void);
+void init_blink(void);
 
-extern uint32_t __bss_start[]; /* NOLINT */
-extern uint32_t __bss_end[];   /* NOLINT */
+extern uint32_t __bss_start[];
+extern uint32_t __bss_end[];
 
 struct trapframe boot_trapframe;
 
@@ -18,7 +18,6 @@ mmain(void)
 {
     asm volatile("csrw mie, zero");
 
-    /* clean bss section */
     uintptr_t end_addr = (uintptr_t)__bss_end;
     for (uint32_t *dest = (uint32_t *)__bss_start; (uintptr_t)dest < end_addr;
          dest++) {
@@ -27,7 +26,7 @@ mmain(void)
 
     asm volatile("csrw mscratch, %0" : : "r"(&boot_trapframe));
 
-    /* FIX: инициализация драйверов до запуска планировщика */
+    /* FIX: драйверы должны быть инициализированы до планировщика */
     init_uart();
     init_blink();
 
