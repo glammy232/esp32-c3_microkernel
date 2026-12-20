@@ -4,11 +4,8 @@
 void
 say(const char *s)
 {
-    const char *test = "OK";
-    size_t cnt = 0;
+    (void)s;
     while (1) {
-        uart_print(test);
-        cnt++;
+        uart_print("OK");
     }
-    uart_putchar((char)cnt);
 }
