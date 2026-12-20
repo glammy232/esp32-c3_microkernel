@@ -1,9 +1,8 @@
-.option norvc
 .section .text, "ax"
 .align 8
 .global mtvec_table
 mtvec_table:
-	.word mtvec_exception
+	jal zero, _vec_exception
 
 	.align 2
 	jal zero,_vec_1
@@ -32,30 +31,32 @@ mtvec_table:
 	.rept 20
 	j _vec_empty
 	.endr
-.option rvc
+
+_vec_exception:
+	j trap_vector
 
 _vec_1:
-	li t0, 7
+	#li t0, 7
 	j trap_vector
 
 _vec_3:
-	li t0, 3
+	#li t0, 3
 	j trap_vector
 
 _vec_5:
-	li t0, 5
+	#li t0, 5
 	j trap_vector
 
 _vec_7:
-	li t0, 7
+	#li t0, 7
 	j trap_vector
 
 _vec_9:
-	li t0, 9
+	#li t0, 9
 	j trap_vector
 
 _vec_11:
-	li t0, 11
+	#li t0, 11
 	j trap_vector
 
 .align 2
@@ -64,6 +65,8 @@ _vec_empty:
 
 .global pop_trapframe
 pop_trapframe:
+	#la t0, cpu0
+	#lw a0, 0(t0)	# a0 = cpu0.proc = &p->trapframe
 	lw t0, 124(a0)
 	csrw mepc, t0
 
@@ -113,20 +116,26 @@ pop_trapframe:
 	# jump into the process, interrupts enable thanks to mstatus.mpie
 	mret
 
+.extern trap_stack_top
+
 .global trap_vector
 .align 4
 trap_vector:
 	csrrw t0, mscratch, t0	# trapframe addr in t0
+	beqz t0, fault
 
 	sw ra, 0(t0)
 	sw sp, 4(t0)
 	sw gp, 8(t0)
 	sw tp, 12(t0)
 
-	csrr t1, mscratch	# save t0 which placed in mscratch
+	sw t1, 20(t0)
+	sw t2, 24(t0)
+
+	csrr t1, mscratch
 	sw t1, 16(t0)
 
-	sw t2, 24(t0)
+	csrw mscratch, t0
 
 	sw s0, 28(t0)
 	sw s1, 32(t0)
@@ -163,6 +172,8 @@ trap_vector:
 	csrr t1, mstatus
 	sw t1, 132(t0)
 
+	csrw mscratch, t0 # mscratch = &p->trapframe
+
 	la sp, trap_stack_top
 
 	call trap_handler
@@ -171,8 +182,5 @@ trap_vector:
 	#lw a0, 0(t0)
 	jal zero,pop_trapframe
 
-.section .bss
-.align 16
-trap_stack_base:
-	.space 2048
-trap_stack_top:
+fault:
+	j fault
