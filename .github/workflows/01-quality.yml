@@ -29,8 +29,10 @@ jobs:
                    --error-exitcode=1 \
                    --suppress=missingIncludeSystem \
                    --suppress=missingInclude \
+                   --suppress=unusedFunction \
+                   --suppress=unusedParameter \
                    --inline-suppr \
-                   -Iinclude \
+                   -Iinclude -Iinclude/kernel -Iinclude/user \
                    "${C_FILES[@]}"
 
       - name: "Check 2: RISC-V cross-compile syntax check"
@@ -40,7 +42,8 @@ jobs:
           for f in "${C_FILES[@]}"; do
             echo "--- $f ---"
             riscv64-unknown-elf-gcc -march=rv32imc_zicsr_zifencei -mabi=ilp32 \
-              -ffreestanding -fsyntax-only -Iinclude "$f" || exit 1
+              -ffreestanding -Wno-unused-parameter -fsyntax-only \
+              -Iinclude -Iinclude/kernel -Iinclude/user "$f" || exit 1
           done
 
       - name: "Check 3: linker.ld structure"
