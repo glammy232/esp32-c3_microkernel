@@ -2,8 +2,8 @@ ENTRY(_start)
 
 MEMORY
 {
-	iram_seg (RX) : ORIGIN = 0x40380000, LENGTH = 192K
-	dram_seg (RW) : ORIGIN = 0x3FC80000, LENGTH = 208K
+	iram_seg (RX) : ORIGIN = 0x40380000, LENGTH = 32K
+	dram_seg (RW) : ORIGIN = 0x3FC88000, LENGTH = 176K
 }
 
 SECTIONS
@@ -46,6 +46,15 @@ SECTIONS
 		*(COMMON)
 		. = ALIGN(4);
 		__bss_end = .;
+	} > dram_seg
+
+	.trap_stack :
+	{
+		. = ALIGN(16);
+		trap_stack_base = .;
+		. += 4096;
+		. = ALIGN(16);
+		trap_stack_top = .;
 	} > dram_seg
 
 	_end = .;

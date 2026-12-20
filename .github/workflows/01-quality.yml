@@ -1,0 +1,70 @@
+name: Quality CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cppcheck gcc-riscv64-unknown-elf
+
+      - name: "Check 1: cppcheck static analysis"
+        run: |
+          echo "=== Running cppcheck on all C files ==="
+          cppcheck --enable=warning,performance,portability \
+                   --error-exitcode=1 \
+                   --suppress=missingIncludeSystem \
+                   --suppress=missingInclude \
+                   --inline-suppr \
+                   *.c
+
+      - name: "Check 2: RISC-V cross-compile syntax check"
+        run: |
+          echo "=== Checking C files compile for RV32 ==="
+          for f in *.c; do
+            echo "--- $f ---"
+            riscv64-unknown-elf-gcc -march=rv32imc_zicsr_zifencei -mabi=ilp32 \
+              -ffreestanding -fsyntax-only -I. "$f" || exit 1
+          done
+
+      - name: "Check 3: linker.ld structure"
+        run: |
+          echo "=== Validating linker script ==="
+          python3 - <<'PY'
+          import sys
+          with open('linker.ld') as f:
+              s = f.read()
+          checks = [
+              ('ENTRY(_start)', 'ENTRY(_start)' in s),
+              ('__bss_start defined', '__bss_start' in s),
+              ('__bss_end defined', '__bss_end' in s),
+              ('_stack_top defined', '_stack_top' in s),
+              ('iram_seg memory region', 'iram_seg' in s),
+              ('dram_seg memory region', 'dram_seg' in s),
+          ]
+          ok = True
+          for name, passed in checks:
+              print(f'  [{"OK" if passed else "FAIL"}] {name}')
+              ok = ok and passed
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: "Check 4: TODO/FIXME scan"
+        run: |
+          echo "=== Scanning for TODO/FIXME ==="
+          if grep -rn "TODO\|FIXME" *.c *.S *.h 2>/dev/null; then
+            echo "::warning::Found TODO/FIXME markers"
+          else
+            echo "No TODO/FIXME markers found"
+          fi

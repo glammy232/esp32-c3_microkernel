@@ -70,7 +70,7 @@ struct trapframe {
     uint32_t mepc; /* machine exception program counter */
     uint32_t mcause;
     uint32_t mstatus;
-};
+} __attribute__((packed, aligned(4)));
 
 enum proc_state { READY, RUNNING, BLOCKED };
 

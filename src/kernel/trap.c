@@ -30,15 +30,15 @@ trap_handler()
                 *SYSTIMER_INT_CLR_REG = (1 << 0);
                 ticks_cnt++;
 
-                if (ticks_cnt % 10 == 0) {
+                if (ticks_cnt % 100 == 0) {
                     schedule();
                 }
                 p->trapframe.mstatus |= (1 << 7);
-                return p ? &p->trapframe : 0;
+                return &cpu0.proc->trapframe;
             }
         }
         p->trapframe.mstatus |= (1 << 7);
-        return p ? &p->trapframe : 0;
+        return &cpu0.proc->trapframe;
     }
 
     uint32_t exception_code = mcause & 0x1F;
@@ -54,7 +54,7 @@ trap_handler()
     }
 
     p->trapframe.mstatus |= (1 << 7);
-    return p ? &p->trapframe : 0;
+    return &cpu0.proc->trapframe;
 }
 
 void

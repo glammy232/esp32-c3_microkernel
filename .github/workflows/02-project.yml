@@ -1,0 +1,58 @@
+name: Project CI
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install RISC-V toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf
+
+      - name: Build firmware
+        run: |
+          make CROSS_COMPILE=riscv64-unknown-elf-
+          ls -la build/
+
+      - name: Generate size report
+        run: |
+          {
+            echo "# RTOS Build Report"
+            echo ""
+            echo "## Section sizes"
+            echo '```'
+            make size CROSS_COMPILE=riscv64-unknown-elf-
+            echo '```'
+            echo ""
+            echo "## Artifacts"
+            echo '```'
+            ls -la build/
+            echo '```'
+          } > build-report.md
+          cat build-report.md
+
+      - name: Upload firmware ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtos-firmware-elf
+          path: build/rtos.elf
+
+      - name: Upload firmware BIN
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtos-firmware-bin
+          path: build/rtos.bin
+
+      - name: Upload build report
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-report
+          path: build-report.md
