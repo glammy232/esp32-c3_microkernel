@@ -30,7 +30,7 @@ jobs:
                    --suppress=missingIncludeSystem \
                    --suppress=missingInclude \
                    --inline-suppr \
-                   -Isrc \
+                   -Iinclude \
                    "${C_FILES[@]}"
 
       - name: "Check 2: RISC-V cross-compile syntax check"
@@ -40,7 +40,7 @@ jobs:
           for f in "${C_FILES[@]}"; do
             echo "--- $f ---"
             riscv64-unknown-elf-gcc -march=rv32imc_zicsr_zifencei -mabi=ilp32 \
-              -ffreestanding -fsyntax-only -Isrc "$f" || exit 1
+              -ffreestanding -fsyntax-only -Iinclude "$f" || exit 1
           done
 
       - name: "Check 3: linker.ld structure"
@@ -71,7 +71,7 @@ jobs:
       - name: "Check 4: TODO/FIXME scan"
         run: |
           echo "=== Scanning for TODO/FIXME ==="
-          if grep -rn "TODO\|FIXME" --include='*.c' --include='*.S' --include='*.h' src/ 2>/dev/null; then
+          if grep -rn "TODO\|FIXME" --include='*.c' --include='*.S' --include='*.h' src/ include/ 2>/dev/null; then
             echo "::warning::Found TODO/FIXME markers"
           else
             echo "No TODO/FIXME markers found"

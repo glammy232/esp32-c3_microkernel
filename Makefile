@@ -7,8 +7,8 @@ BUILD_DIR := build
 TARGET    := $(BUILD_DIR)/rtos
 
 ARCH_FLAGS := -march=rv32imc_zicsr_zifencei -mabi=ilp32
-CFLAGS     := $(ARCH_FLAGS) -O2 -Wall -Wextra -nostdlib -ffreestanding -Isrc
-ASFLAGS    := $(ARCH_FLAGS) -Isrc
+CFLAGS     := $(ARCH_FLAGS) -O2 -Wall -Wextra -nostdlib -ffreestanding -Iinclude
+ASFLAGS    := $(ARCH_FLAGS) -Iinclude
 LDFLAGS    := -T src/kernel/linker.ld -nostdlib -Wl,-Map=$(BUILD_DIR)/rtos.map
 
 C_SRCS := src/boot.c \
